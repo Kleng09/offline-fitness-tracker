@@ -1,4 +1,4 @@
-const CACHE = "lift-log-v1";
+const CACHE = "lift-log-v2";
 const APP_FILES = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon.svg"];
 const LIBRARIES = [
   "https://cdn.jsdelivr.net/npm/dexie@4/dist/dexie.min.js",
