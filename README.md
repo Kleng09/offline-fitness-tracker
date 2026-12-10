@@ -38,8 +38,10 @@ GitHub Pages is a free static host. The source and workouts do not go through an
 ## Use and backups
 
 - Tap **Start workout**. It creates today's session once; later taps resume that session.
-- Add an exercise, choose it, then enter weight and reps. The last logged set fills the inputs as a starting point.
-- Tap **Log set**. The set appears in today's list; the chart shows that exercise's logged weights over time.
+- Choose or add an exercise, set how many sets you plan to do, then fill each set's own weight, reps, optional RPE (1–10, including decimals), and optional extra note. Prior values from the last workout are shown as a starting point for set 1.
+- Tap **Save set** after each set. You can change the set count, edit saved values, or delete an individual set. Today’s saved workout appears in its own section below the logger, with an **Edit** button for each entry.
+- The chart shows that exercise's logged weights over time.
+- Rename an exercise to fix its name. Deleting an exercise asks for confirmation and also deletes all of its logged sets and chart history.
 - Tap **Export JSON** for a backup. A reminder appears when no export exists or the last export was more than seven days ago.
 - Choose **Import JSON** and select a Lift Log backup. Import merges by record ID, exercise name, and session date, then remaps set links to matched records.
 
