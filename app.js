@@ -82,7 +82,7 @@ async function showLastSet() {
   if (!activeSession) { ui.lastSet.textContent = "Start today’s workout to add sets."; return; }
   ui.setRows.replaceChildren();
   const savedToday = await DB.sets.where("sessionId").equals(activeSession.id).toArray();
-  setDrafts = savedToday.filter(set => set.exerciseId === exerciseId).sort((a, b) => a.timestamp - b.timestamp).map(set => ({ ...set }));
+  setDrafts = savedToday.filter(set => set.exerciseId === exerciseId).sort((a, b) => (a.setNumber || a.timestamp) - (b.setNumber || b.timestamp)).map((set, index) => ({ ...set, setNumber: set.setNumber || index + 1 }));
   draftsExerciseId = exerciseId;
   const count = Math.max(3, setDrafts.length);
   ui.setCount.value = String(count);
@@ -132,7 +132,7 @@ async function renderTodaySets() {
   const numberedSets = sets.map(set => {
     const number = (counts.get(set.exerciseId) || 0) + 1;
     counts.set(set.exerciseId, number);
-    return { ...set, setNumber: number };
+    return { ...set, setNumber: set.setNumber || number };
   });
   for (const set of numberedSets.reverse()) {
     const exercise = await DB.exercises.get(set.exerciseId);
@@ -161,7 +161,7 @@ async function saveSet(index) {
   const rpe = rpeText ? Number(rpeText) : null;
   if (!Number.isFinite(weight) || weight < 0 || !Number.isInteger(reps) || reps < 1) return showStatus(`Enter a valid weight and reps for set ${index + 1}.`, true);
   if (rpeText && (!Number.isFinite(rpe) || rpe < 1 || rpe > 10)) return showStatus("RPE must be between 1 and 10.", true);
-  const draft = { ...(setDrafts[index] || {}), sessionId: activeSession.id, exerciseId: draftsExerciseId, weight, reps, rpe, extra: row.querySelector('[data-field="extra"]').value.trim(), timestamp: setDrafts[index]?.timestamp || Date.now() };
+  const draft = { ...(setDrafts[index] || {}), sessionId: activeSession.id, exerciseId: draftsExerciseId, setNumber: index + 1, weight, reps, rpe, extra: row.querySelector('[data-field="extra"]').value.trim(), timestamp: setDrafts[index]?.timestamp || Date.now() };
   try {
     const wasSaved = Boolean(draft.id);
     if (draft.id) await DB.sets.update(draft.id, draft); else draft.id = await DB.sets.add(draft);
@@ -177,6 +177,8 @@ async function deleteSet(index) {
     await DB.sets.delete(draft.id);
     setDrafts.splice(index, 1);
     ui.setCount.value = String(Math.max(1, Number(ui.setCount.value) - 1));
+    await Promise.all(setDrafts.map((item, rowIndex) => item.id ? DB.sets.update(item.id, { setNumber: rowIndex + 1 }) : Promise.resolve()));
+    setDrafts.forEach((item, rowIndex) => { item.setNumber = rowIndex + 1; });
     await renderTodaySets(); await renderChart(); renderSetRows();
     showStatus("Set deleted.");
   } catch (error) { showStatus(`Could not delete set: ${error.message}`, true); }
@@ -264,6 +266,7 @@ async function mergeBackup(raw) {
       const data = { sessionId, exerciseId, weight: Number(item.weight), reps: Number(item.reps), timestamp: Number(item.timestamp) || Date.now() };
       if (item.rpe != null && item.rpe !== "") data.rpe = Number(item.rpe);
       if (typeof item.extra === "string" && item.extra.trim()) data.extra = item.extra.trim();
+      if (Number.isInteger(item.setNumber) && item.setNumber > 0) data.setNumber = item.setNumber;
       if (Number.isInteger(item.id) && item.id > 0) data.id = item.id;
       try { await DB.sets.add(data); } catch (error) { if (!(error instanceof Dexie.ConstraintError)) throw error; }
     }
