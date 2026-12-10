@@ -43,9 +43,9 @@
         <label class="input-wrap"><span>Weight <small id="weightUnit">kg</small></span><input id="weightInput" inputmode="decimal" type="number" min="0" step="0.25" placeholder="0" required></label>
         <label class="input-wrap"><span>Reps</span><input id="repsInput" inputmode="numeric" type="number" min="1" step="1" placeholder="0" required></label>
         <label class="input-wrap"><span>RPE <small>optional</small></span><input id="rpeInput" inputmode="decimal" type="number" min="1" max="10" step="0.1" list="rpeScale" placeholder="1–10"></label>
-        <button class="primary log-button" type="submit">Log set</button>
         <datalist id="rpeScale"><option value="1"><option value="2"><option value="3"><option value="4"><option value="5"><option value="6"><option value="7"><option value="8"><option value="9"><option value="10"></datalist>
         <label class="input-wrap extra-wrap"><span>Extra <small>optional</small></span><textarea id="extraInput" maxlength="500" rows="2" placeholder="Pain, injury, easier or harder than usual…"></textarea></label>
+        <button class="primary log-button" type="submit">Log set</button>
       </form>
       <h3 class="subheading">Today’s sets</h3>
       <div id="todaySets" class="today-sets" aria-live="polite"></div>
