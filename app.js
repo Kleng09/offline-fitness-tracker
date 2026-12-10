@@ -12,6 +12,7 @@ const ui = {
   status: $("status"), sessionHeading: $("sessionHeading"), sessionDate: $("sessionDate"), sessionButton: $("sessionButton"),
   loggingSection: $("loggingSection"), exerciseSelect: $("exerciseSelect"), addExerciseButton: $("addExerciseButton"),
   lastSet: $("lastSet"), setForm: $("setForm"), weightInput: $("weightInput"), repsInput: $("repsInput"),
+  rpeInput: $("rpeInput"), extraInput: $("extraInput"),
   todaySets: $("todaySets"), exerciseList: $("exerciseList"), chartPanel: $("chartPanel"), chartExercise: $("chartExercise"),
   chartEmpty: $("chartEmpty"), chartCanvas: $("weightChart"), exportReminder: $("exportReminder"), importFile: $("importFile")
 };
@@ -62,14 +63,21 @@ async function loadExercises() {
   ui.exerciseList.replaceChildren(...exercisesCache.map(exercise => {
     const row = document.createElement("div"); row.className = "exercise-item";
     const name = document.createElement("strong"); name.textContent = exercise.name;
-    const button = document.createElement("button"); button.className = "secondary"; button.type = "button"; button.textContent = "View chart";
-    button.addEventListener("click", () => { ui.chartExercise.value = String(exercise.id); renderChart(); ui.chartPanel.scrollIntoView({ behavior: "smooth", block: "center" }); });
-    row.append(name, button); return row;
+    const actions = document.createElement("div"); actions.className = "exercise-actions";
+    const chartButton = document.createElement("button"); chartButton.className = "secondary"; chartButton.type = "button"; chartButton.textContent = "Chart";
+    chartButton.addEventListener("click", () => { ui.chartExercise.value = String(exercise.id); renderChart(); ui.chartPanel.scrollIntoView({ behavior: "smooth", block: "center" }); });
+    const renameButton = document.createElement("button"); renameButton.className = "secondary"; renameButton.type = "button"; renameButton.textContent = "Rename";
+    renameButton.addEventListener("click", () => renameExercise(exercise));
+    const deleteButton = document.createElement("button"); deleteButton.className = "danger"; deleteButton.type = "button"; deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => deleteExercise(exercise));
+    actions.append(chartButton, renameButton, deleteButton); row.append(name, actions); return row;
   }));
   if (!ui.chartExercise.value || !exercisesCache.some(e => String(e.id) === ui.chartExercise.value)) ui.chartExercise.value = String(exercisesCache[0].id);
   await renderChart();
 }
 async function showLastSet() {
+  ui.rpeInput.value = "";
+  ui.extraInput.value = "";
   const exerciseId = Number(ui.exerciseSelect.value);
   if (!exerciseId) { ui.lastSet.textContent = "Choose an exercise to see your last set."; return; }
   const sets = await DB.sets.where("exerciseId").equals(exerciseId).toArray();
@@ -84,12 +92,24 @@ async function renderTodaySets() {
   if (!activeSession) return;
   const sets = await DB.sets.where("sessionId").equals(activeSession.id).sortBy("timestamp");
   ui.todaySets.replaceChildren();
-  for (const set of sets.slice().reverse()) {
+  const counts = new Map();
+  const numberedSets = sets.map(set => {
+    const number = (counts.get(set.exerciseId) || 0) + 1;
+    counts.set(set.exerciseId, number);
+    return { ...set, setNumber: number };
+  });
+  for (const set of numberedSets.reverse()) {
     const exercise = await DB.exercises.get(set.exerciseId);
     const row = document.createElement("div"); row.className = "set-item";
-    const name = document.createElement("strong"); name.textContent = exercise?.name || "Exercise";
-    const value = document.createElement("span"); value.textContent = `${set.weight} kg × ${set.reps} reps`;
-    row.append(name, value); ui.todaySets.append(row);
+    const heading = document.createElement("span"); heading.textContent = `Set ${set.setNumber} · `;
+    const title = document.createElement("strong"); title.textContent = exercise?.name || "Exercise";
+    const copy = document.createElement("div"); copy.className = "set-copy";
+    const main = document.createElement("div"); main.append(heading, title);
+    const meta = document.createElement("div"); meta.className = "set-meta"; meta.append(value);
+    if (set.rpe != null && set.rpe !== "") { const rpe = document.createElement("span"); rpe.textContent = `RPE ${set.rpe}`; meta.append(rpe); }
+    copy.append(main, meta);
+    if (set.extra) { const note = document.createElement("span"); note.className = "set-note"; note.textContent = set.extra; copy.append(note); }
+    row.append(copy); ui.todaySets.append(row);
   }
 }
 async function renderChart() {
@@ -134,7 +154,11 @@ function validateBackup(value) {
   if (value.exercises.length + value.sessions.length + value.sets.length > 100000) throw new Error("Backup has too many records to import.");
   for (const e of value.exercises) if (typeof e.name !== "string" || !e.name.trim()) throw new Error("Backup contains an invalid exercise.");
   for (const s of value.sessions) if (typeof s.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) throw new Error("Backup contains an invalid session date.");
-  for (const s of value.sets) if (!Number.isFinite(Number(s.weight)) || !Number.isInteger(Number(s.reps)) || Number(s.reps) < 1) throw new Error("Backup contains an invalid set.");
+  for (const s of value.sets) {
+    if (!Number.isFinite(Number(s.weight)) || !Number.isInteger(Number(s.reps)) || Number(s.reps) < 1) throw new Error("Backup contains an invalid set.");
+    if (s.rpe != null && s.rpe !== "" && (!Number.isFinite(Number(s.rpe)) || Number(s.rpe) < 1 || Number(s.rpe) > 10)) throw new Error("Backup contains an invalid RPE value.");
+    if (s.extra != null && typeof s.extra !== "string") throw new Error("Backup contains an invalid set note.");
+  }
   return value;
 }
 async function mergeBackup(raw) {
@@ -169,6 +193,8 @@ async function mergeBackup(raw) {
       const sessionId = sessionMap.get(String(item.sessionId));
       if (!exerciseId || !sessionId) continue;
       const data = { sessionId, exerciseId, weight: Number(item.weight), reps: Number(item.reps), timestamp: Number(item.timestamp) || Date.now() };
+      if (item.rpe != null && item.rpe !== "") data.rpe = Number(item.rpe);
+      if (typeof item.extra === "string" && item.extra.trim()) data.extra = item.extra.trim();
       if (Number.isInteger(item.id) && item.id > 0) data.id = item.id;
       try { await DB.sets.add(data); } catch (error) { if (!(error instanceof Dexie.ConstraintError)) throw error; }
     }
@@ -194,6 +220,33 @@ function addExercise() {
     await loadExercises(); ui.exerciseSelect.value = String(id); await showLastSet(); ui.weightInput.focus();
   }).catch(error => showStatus(error.message, true));
 }
+async function renameExercise(exercise) {
+  const proposed = prompt("Rename exercise:", exercise.name);
+  if (proposed === null) return;
+  const name = proposed.trim().replace(/\s+/g, " ");
+  if (!name) return showStatus("Exercise name cannot be empty.", true);
+  try {
+    const duplicate = await DB.exercises.where("name").equalsIgnoreCase(name).first();
+    if (duplicate && duplicate.id !== exercise.id) return showStatus("An exercise with that name already exists.", true);
+    await DB.exercises.update(exercise.id, { name });
+    await loadExercises(); await renderTodaySets();
+    showStatus("Exercise renamed.");
+  } catch (error) { showStatus(`Could not rename exercise: ${error.message}`, true); }
+}
+async function deleteExercise(exercise) {
+  try {
+    const setCount = await DB.sets.where("exerciseId").equals(exercise.id).count();
+    const detail = setCount ? ` This also permanently deletes its ${setCount} logged set${setCount === 1 ? "" : "s"} and chart history.` : "";
+    if (!confirm(`Delete “${exercise.name}”?${detail}`)) return;
+    await DB.transaction("rw", DB.exercises, DB.sets, async () => {
+      await DB.sets.where("exerciseId").equals(exercise.id).delete();
+      await DB.exercises.delete(exercise.id);
+    });
+    if (Number(ui.exerciseSelect.value) === exercise.id) ui.exerciseSelect.value = "";
+    await loadExercises(); await renderTodaySets(); await showLastSet();
+    showStatus("Exercise deleted.");
+  } catch (error) { showStatus(`Could not delete exercise: ${error.message}`, true); }
+}
 ui.addExerciseButton.addEventListener("click", addExercise);
 ui.exerciseSelect.addEventListener("change", showLastSet);
 ui.chartExercise.addEventListener("change", renderChart);
@@ -202,9 +255,12 @@ ui.setForm.addEventListener("submit", async event => {
   if (!activeSession) return showStatus("Start today’s workout first.", true);
   const exerciseId = Number(ui.exerciseSelect.value), weight = Number(ui.weightInput.value), reps = Number(ui.repsInput.value);
   if (!exerciseId || !Number.isFinite(weight) || weight < 0 || !Number.isInteger(reps) || reps < 1) return showStatus("Choose an exercise and enter valid weight and reps.", true);
+  const rpeText = ui.rpeInput.value.trim(), rpe = rpeText ? Number(rpeText) : null;
+  if (rpeText && (!Number.isFinite(rpe) || rpe < 1 || rpe > 10)) return showStatus("RPE must be between 1 and 10.", true);
   try {
-    await DB.sets.add({ sessionId: activeSession.id, exerciseId, weight, reps, timestamp: Date.now() });
+    await DB.sets.add({ sessionId: activeSession.id, exerciseId, weight, reps, rpe, extra: ui.extraInput.value.trim(), timestamp: Date.now() });
     await renderTodaySets(); await renderChart();
+    ui.rpeInput.value = ""; ui.extraInput.value = "";
     ui.repsInput.select(); showStatus("Set logged.");
   } catch (error) { showStatus(`Could not log set: ${error.message}`, true); }
 });
