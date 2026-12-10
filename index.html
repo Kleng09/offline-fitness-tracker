@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10141b">
+  <meta name="description" content="A private, offline workout tracker that keeps your data on this device.">
+  <title>Lift Log</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/dexie@4/dist/dexie.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">YOUR TRAINING, YOUR DEVICE</p><h1>Lift Log</h1></div>
+      <button id="exportButton" class="icon-button" type="button" aria-label="Export data" title="Export data">⇧</button>
+    </header>
+
+    <div id="exportReminder" class="notice" hidden>
+      <span>It’s been over 7 days since your last backup.</span>
+      <button id="reminderExport" class="text-button" type="button">Export now</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <section class="session-card" aria-labelledby="sessionHeading">
+      <div><p class="eyebrow">TODAY</p><h2 id="sessionHeading">Ready when you are</h2><p id="sessionDate" class="muted"></p></div>
+      <button id="sessionButton" class="primary" type="button">Start workout</button>
+    </section>
+
+    <section id="loggingSection" class="panel" aria-labelledby="logHeading" hidden>
+      <div class="section-heading"><div><p class="eyebrow">QUICK LOG</p><h2 id="logHeading">Add a set</h2></div></div>
+      <label class="field-label" for="exerciseSelect">Exercise</label>
+      <div class="exercise-row">
+        <select id="exerciseSelect" aria-label="Choose exercise"><option value="">Choose an exercise</option></select>
+        <button id="addExerciseButton" class="secondary" type="button">＋ Add</button>
+      </div>
+      <div id="lastSet" class="last-set muted" aria-live="polite">Choose an exercise to see your last set.</div>
+      <form id="setForm" class="set-form">
+        <label class="input-wrap"><span>Weight <small id="weightUnit">kg</small></span><input id="weightInput" inputmode="decimal" type="number" min="0" step="0.25" placeholder="0" required></label>
+        <label class="input-wrap"><span>Reps</span><input id="repsInput" inputmode="numeric" type="number" min="1" step="1" placeholder="0" required></label>
+        <button class="primary log-button" type="submit">Log set</button>
+      </form>
+      <div id="todaySets" class="today-sets"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="exercisesHeading">
+      <div class="section-heading"><div><p class="eyebrow">YOUR LIBRARY</p><h2 id="exercisesHeading">Exercises</h2></div></div>
+      <div id="exerciseList" class="exercise-list"><p class="muted">No exercises yet. Add one when you start a workout.</p></div>
+    </section>
+
+    <section id="chartPanel" class="panel" aria-labelledby="chartHeading" hidden>
+      <div class="section-heading"><div><p class="eyebrow">PROGRESS</p><h2 id="chartHeading">Weight over time</h2></div></div>
+      <label class="field-label" for="chartExercise">Exercise</label>
+      <select id="chartExercise" aria-label="Exercise to chart"></select>
+      <div class="chart-wrap"><canvas id="weightChart" role="img" aria-label="Exercise weight over time chart"></canvas></div>
+      <p id="chartEmpty" class="muted" hidden>Log a set to see your progress here.</p>
+    </section>
+
+    <section class="panel backup-panel" aria-labelledby="backupHeading">
+      <div><p class="eyebrow">ON THIS DEVICE ONLY</p><h2 id="backupHeading">Your backup</h2><p class="muted">Export a copy of your workouts. Importing merges it with what’s here.</p></div>
+      <div class="backup-actions"><button id="backupExport" class="secondary" type="button">Export JSON</button><button id="importButton" class="secondary" type="button">Import JSON</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+    </section>
+    <footer>Private by default · Stored on this device</footer>
+  </main>
+</body>
+</html>
+
