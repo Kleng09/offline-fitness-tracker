@@ -1,5 +1,5 @@
-const CACHE = "lift-log-v4";
-const APP_FILES = ["./", "./index.html", "./styles.css?v=3", "./app.js?v=3", "./manifest.json", "./icon.svg"];
+const CACHE = "lift-log-v5";
+const APP_FILES = ["./", "./index.html", "./styles.css?v=4", "./app.js?v=4", "./manifest.json", "./icon.svg"];
 const LIBRARIES = [
   "https://cdn.jsdelivr.net/npm/dexie@4/dist/dexie.min.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"
@@ -42,4 +42,3 @@ self.addEventListener("fetch", event => {
     })());
   }
 });
-

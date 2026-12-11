@@ -8,10 +8,10 @@
   <title>Lift Log</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script defer src="https://cdn.jsdelivr.net/npm/dexie@4/dist/dexie.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <main class="shell">
@@ -39,6 +39,7 @@
         <button id="addExerciseButton" class="secondary" type="button">＋ Add</button>
       </div>
       <div id="lastSet" class="last-set muted" aria-live="polite">Choose an exercise to see your last workout.</div>
+      <p id="exerciseOrderHint" class="order-hint muted" aria-live="polite"></p>
       <label class="field-label count-label" for="setCount">How many sets?</label>
       <input id="setCount" class="set-count" type="number" inputmode="numeric" min="1" max="30" step="1" value="3">
       <div id="setRows" class="set-rows" aria-live="polite"></div>
@@ -48,8 +49,10 @@
           <legend></legend>
           <div class="set-fields">
             <label class="input-wrap"><span>Weight <small>kg</small></span><input data-field="weight" inputmode="decimal" type="number" min="0" step="0.25" placeholder="0" required></label>
+            <label class="input-wrap"><span>Body weight <small>optional · kg</small></span><input data-field="bodyWeight" inputmode="decimal" type="number" min="0.1" step="0.1" placeholder="—"></label>
             <label class="input-wrap"><span>Reps</span><input data-field="reps" inputmode="numeric" type="number" min="1" step="1" placeholder="0" required></label>
             <label class="input-wrap"><span>RPE <small>optional · 1–10</small></span><input data-field="rpe" inputmode="decimal" type="number" min="1" max="10" step="0.1" list="rpeScale" placeholder="—"></label>
+            <label class="input-wrap"><span>Drop sets <small>optional · count</small></span><input data-field="dropSets" inputmode="numeric" type="number" min="0" max="20" step="1" placeholder="0"></label>
             <label class="input-wrap extra-wrap"><span>Extra <small>optional</small></span><textarea data-field="extra" maxlength="500" rows="2" placeholder="Pain, injury, easier or harder than usual…"></textarea></label>
           </div>
           <button class="primary log-button" data-action="save" type="button">Save set</button>
@@ -72,16 +75,24 @@
       <div class="section-heading"><div><p class="eyebrow">PROGRESS</p><h2 id="chartHeading">Weight over time</h2></div></div>
       <label class="field-label" for="chartExercise">Exercise</label>
       <select id="chartExercise" aria-label="Exercise to chart"></select>
+      <label class="field-label chart-metric-label" for="chartMetric">Progress measure</label>
+      <select id="chartMetric" aria-label="Progress measure">
+        <option value="general">Estimated strength</option>
+        <option value="weight">Weight</option>
+        <option value="reps">Total reps</option>
+        <option value="rpe">Average RPE</option>
+        <option value="dropSets">Drop sets</option>
+      </select>
+      <p class="muted chart-help">Estimated strength uses load, reps, and RPE when entered. Add body weight for bodyweight exercises.</p>
       <div class="chart-wrap"><canvas id="weightChart" role="img" aria-label="Exercise weight over time chart"></canvas></div>
       <p id="chartEmpty" class="muted" hidden>Log a set to see your progress here.</p>
     </section>
 
     <section class="panel backup-panel" aria-labelledby="backupHeading">
       <div><p class="eyebrow">ON THIS DEVICE ONLY</p><h2 id="backupHeading">Your backup</h2><p class="muted">Export a copy of your workouts. Importing merges it with what’s here.</p></div>
-      <div class="backup-actions"><button id="backupExport" class="secondary" type="button">Export JSON</button><button id="importButton" class="secondary" type="button">Import JSON</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+      <div class="backup-actions"><button id="backupExport" class="secondary" type="button">Export JSON</button><button id="importButton" class="secondary" type="button">Import JSON</button><button id="clearDataButton" class="danger" type="button">Clear all workout data</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
     </section>
     <footer>Private by default · Stored on this device</footer>
   </main>
 </body>
 </html>
-
